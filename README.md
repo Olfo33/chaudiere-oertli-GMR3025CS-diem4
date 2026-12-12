@@ -45,6 +45,7 @@ Documentation du fichier `oertli-diem4_v3.yaml`, configuration ESPHome qui fait 
 - ESP32-S3 avec TX `GPIO17`, RX `GPIO18` et un contrôle de direction `GPIO21`.
 - Le module Waveshare RS485/CAN visé est **ESP32-S3-RS485-CAN de la marque waveshare**
 - Le YAML ne configure aucun bus CAN. Seule la liaison RS485 est utilisée.
+<img width="420" height="357" alt="image" src="https://github.com/user-attachments/assets/7292d482-edc3-49bb-986c-e07a5a090f9a" />
 
 ---
 
@@ -55,6 +56,8 @@ Documentation du fichier `oertli-diem4_v3.yaml`, configuration ESPHome qui fait 
 ### 3.1 introduction
 
 la passerelle doit être « raccordée au bus ModBus de la chaudière » à l'aide d'un connecteur mini-din 4 broches, en mode transparent, 9600 bauds, 8N1 (passerelle RS485 ↔ TCP, cas de l'add-on Python).
+<img width="600" height="600" alt="image" src="https://github.com/user-attachments/assets/8380c2ad-3097-4c57-bb0e-f1290337cdae" />
+<img width="300" height="300" alt="image" src="https://github.com/user-attachments/assets/23bc3320-6406-45f0-a44e-7086231d8257" />
 
 ### 3.2 Correspondance broches du YAML ↔ module
 
@@ -108,6 +111,7 @@ esphome run oertli-diem4_v3.yaml        # compilation, puis flash (USB ou OTA) e
 1. Vérifier que l'ESP32 est sur le même réseau que Home Assistant.
 2. Home Assistant propose généralement l'appareil **ESPHome** automatiquement (intégration ESPHome, découverte via l'API).
 3. Saisir la clé `api_key` (celle de `secrets.yaml`) si HA la demande.
+<img width="306" height="867" alt="image" src="https://github.com/user-attachments/assets/80db6de4-a3fe-4c0e-8b3a-6c7d8f784135" />
 
 ### 5.2 Capteurs (`sensor`, registres holding)
 

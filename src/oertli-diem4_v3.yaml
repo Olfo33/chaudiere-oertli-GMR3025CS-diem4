@@ -1,0 +1,610 @@
+esphome:
+  name: oertli-diem4
+  friendly_name: Chaudière Oertli DIEM4
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+    log_level: INFO
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: oertli-diem4
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    encryption:
+
+logger:
+  baud_rate: 0
+  level: INFO
+
+uart:
+  id: mod_bus
+  tx_pin: GPIO17
+  rx_pin: GPIO18
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: modbus_oertli
+  uart_id: mod_bus
+  flow_control_pin: GPIO21
+  send_wait_time: 200ms
+
+modbus_controller:
+  - id: oertli
+    address: 0x0A
+    modbus_id: modbus_oertli
+    update_interval: 10s
+    command_throttle: 250ms
+
+sensor:
+          
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: Loi d'eau - Pente"
+    register_type: holding
+    address: 655
+    value_type: S_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.1
+      - round: 2        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: Loi d'eau - Pied de courbe jour"
+    register_type: holding
+    address: 289
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 2        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: Loi d'eau - Pied de courbe nuit"
+    register_type: holding
+    address: 290
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: Consigne Jour"
+    register_type: holding
+    address: 14
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: Consigne Nuit"
+    register_type: holding
+    address: 15
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: ECS - Consigne ballon jour"
+    register_type: holding
+    address: 59
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "PARAM: ECS - Consigne ballon nuit"
+    register_type: holding
+    address: 96
+    value_type: S_WORD
+    unit_of_measurement: "°C"
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Pression Circuit Chauffage"
+    register_type: holding
+    address: 456
+    value_type: S_WORD
+    unit_of_measurement: "bar"
+    device_class: pressure
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.1
+      - round: 1        # pente : 2 décimales ; température : round: 0.1  
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Vitesse Ventilateur"
+    register_type: holding
+    address: 455
+    value_type: S_WORD
+    unit_of_measurement: "rpm"
+    state_class: measurement
+    accuracy_decimals: 0
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température Retour Chaudière"
+    register_type: holding
+    address: 453
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température extérieure"
+    register_type: holding
+    address: 7
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température Corps Chaudière"
+    register_type: holding
+    address: 75
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température ECS"
+    register_type: holding
+    address: 625
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+  
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température calculée"
+    register_type: holding
+    address: 21
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "Température ambiante"
+    register_type: holding
+    address: 18
+    value_type: U_WORD
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+    filters:
+      - lambda: |-
+          if (x == 0xFFFF) {
+            return NAN;
+          }
+
+          const int raw = static_cast<int>(x);
+          const int decoded = raw >= 0x8000
+              ? -(raw & 0x7FFF)
+              : raw;
+          return decoded * 0.1f;
+# hotWater/mode/set ECS n'accepte que `AUTO 0x0000`/`TEMP 0x0050`/`PERM 0x0010`
+# zoneA/mode/set accepte 'AUTO 0x08'/'TEMP JOUR 0x24'/'TEMP NUIT 0x22'/'PERM JOUR 0x04'/'PERM NUIT 0x02'/'ANTIGEL 0x01'
+# hotWater/{dayTemp,nightTemp}/set
+# zone{A,B,C}/{dayTemp,nightTemp,antiiceTemp}/set
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "zone B - Mode B brut"
+    register_type: holding
+    address: 26
+    value_type: U_WORD
+    accuracy_decimals: 0
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "zone C - Mode C brut"
+    register_type: holding
+    address: 38
+    value_type: U_WORD
+    accuracy_decimals: 0
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "zone A - Mode A brut"
+    register_type: holding
+    address: 17
+    value_type: U_WORD
+    accuracy_decimals: 0
+
+  - platform: modbus_controller
+    modbus_controller_id: oertli
+    name: "ECS - Mode A brut"
+    id: ecs_mode_registre
+    register_type: holding
+    address: 17
+    value_type: U_WORD
+    accuracy_decimals: 0
+    internal: true
+    on_value:
+      then:
+        - lambda: |-
+            if (!std::isfinite(x) || x == 0xFFFF) {
+              id(zone_a_mode_texte).publish_state("INCONNU");
+              id(ecs_mode_texte).publish_state("INCONNU");
+              return;
+            }
+
+            struct Mode {
+              uint16_t code;
+              const char *nom;
+            };
+            static constexpr Mode modes_zone_a[] = {
+              {0x08, "AUTO"}, {0x24, "TEMPORAIRE JOUR"}, {0x22, "TEMPORAIRE NUIT"},
+              {0x04, "PERMANENT JOUR"}, {0x02, "PERMANENT NUIT"}, {0x01, "ANTIGEL"},
+            };
+            static constexpr Mode modes_ecs[] = {
+              {0x0000, "AUTO"}, {0x0050, "TEMPORAIRE"}, {0x0010, "PERMANENT"},
+            };
+            const auto formater = [](uint16_t code, const auto &modes) -> std::string {
+              for (const auto &mode : modes) {
+                if (mode.code == code) {
+                  return mode.nom;
+                }
+              }
+              return "INCONNU";
+            };
+
+            const auto mode_a = static_cast<uint16_t>(x);
+            id(zone_a_mode_texte).publish_state(formater(mode_a & 0x002F, modes_zone_a));
+            id(ecs_mode_texte).publish_state(formater(mode_a & 0x0050, modes_ecs));
+            // Resynchronisation du switch sur le registre : publish_state uniquement
+            // (ne declenche pas turn_on/turn_off_action, donc pas de boucle).
+            id(ecs_temporaire).publish_state((mode_a & 0x0050u) == 0x0050u);
+            id(zone_a_antigel).publish_state((mode_a & 0x002Fu) == 0x0001u);
+
+text_sensor:
+  - platform: template
+    id: zone_a_mode_texte
+    name: "Chauffage - Mode"
+    update_interval: never
+
+  - platform: template
+    id: ecs_mode_texte
+    name: "ECS - dérogation"
+    update_interval: never
+
+# Switch ECS Temporaire : ACTIVE = TEMPORAIRE (bits ECS 0x0050), INACTIF = AUTO (0x0000).
+# Registre holding 17 ; ecriture en lecture-modification-ecriture avec masque 0xFFAF
+# pour preserver les autres bits du registre (zone A, etc.).
+# Etat derive du registre (via lambda et publish_state sur changement du registre 17), sans periode fixe.
+switch:
+  - platform: template
+    id: ecs_temporaire
+    name: "ECS - Temporaire"
+    icon: "mdi:water-boiler-auto"
+    lambda: |-
+      const float brut = id(ecs_mode_registre).state;
+      if (!std::isfinite(brut) || brut == 0xFFFF) {
+        // Donnee invalide : conserver l'etat courant du switch.
+        return id(ecs_temporaire).state;
+      }
+      return (static_cast<uint16_t>(brut) & 0x0050u) == 0x0050u;
+    turn_on_action:
+      # Passer en TEMPORAIRE : (mode_lu & 0xFFAF) | 0x0050
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 17
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 17
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFAFu) | 0x0050u)
+                          };
+                    # Feedback immediat ; etat corrige par le refresh <= 10 s.
+                    - lambda: |-
+                        id(ecs_temporaire).publish_state(true);
+    turn_off_action:
+      # Revenir en AUTO : (mode_lu & 0xFFAF), bits ECS effaces
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 17
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 17
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>(mode_lu & 0xFFAFu)
+                          };
+                    # Feedback immediat ; etat corrige par le refresh <= 10 s.
+                    - lambda: |-
+                        id(ecs_temporaire).publish_state(false);
+
+  # Switch Antigel : ACTIVE = ANTIGEL (bits zone A 0x0001), INACTIF = AUTO zone A (0x0008).
+  # Le mode antigel est global au panneau : registres holding 17 (zone A), 26 (zone B, MODE_B) et 38 (zone C, MODE_C) passent ensemble.
+  # Registre 13 (NB_JOUR_ANTIGEL) mis a 0 avant le mode, comme l'add-on Python (Diematic4Panel).
+  # Ecriture en lecture-modification-ecriture avec masque 0xFFD0 pour preserver les bits ECS (0x0050).
+  # Etat derive du registre 17 (via lambda et publish_state), sans periode fixe.
+  - platform: template
+    id: zone_a_antigel
+    name: "Chauffage - Vacances(antigel)"
+    icon: "mdi:snowflake-alert"
+    lambda: |-
+      const float brut = id(ecs_mode_registre).state;
+      if (!std::isfinite(brut) || brut == 0xFFFF) {
+        // Donnee invalide : conserver l'etat courant du switch.
+        return id(zone_a_antigel).state;
+      }
+      return (static_cast<uint16_t>(brut) & 0x002Fu) == 0x0001u;
+    turn_on_action:
+      # Passer en ANTIGEL : registre 13 a 0, puis mode zone A (17) et zone B (26) en RMW (0xFFD0 | 0x0001).
+      # Les commandes modbus_client sont mises en file (send_wait_time) : ordre d'envoi conserve, pas de chevauchement.
+      - modbus_client.write_multiple_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 13
+          values:
+            - 0
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 17
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 17
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0001u)
+                          };
+                    # Feedback immediat ; etat corrige par le refresh <= 10 s.
+                    - lambda: |-
+                        id(zone_a_antigel).publish_state(true);
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 26
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 26
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0001u)
+                          };
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 38
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 38
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0001u)
+                          };
+    turn_off_action:
+      # Revenir en AUTO : registres 17 et 26 en RMW (0xFFD0 | 0x0008).
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 17
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 17
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0008u)
+                          };
+                    # Feedback immediat ; etat corrige par le refresh <= 10 s.
+                    - lambda: |-
+                        id(zone_a_antigel).publish_state(false);
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 26
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 26
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0008u)
+                          };
+      - modbus_client.read_holding_registers:
+          modbus_id: modbus_oertli
+          address: 0x0A
+          start_address: 38
+          count: 1
+          on_response:
+            then:
+              - if:
+                  condition:
+                    lambda: |-
+                      return values.size() == 1 && values[0] != 0xFFFF;
+                  then:
+                    - modbus_client.write_multiple_registers:
+                        modbus_id: modbus_oertli
+                        address: 0x0A
+                        start_address: 38
+                        values: !lambda |-
+                          const uint16_t mode_lu = values[0];
+                          return std::vector<uint16_t>{
+                            static_cast<uint16_t>((mode_lu & 0xFFD0u) | 0x0008u)
+                          };

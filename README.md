@@ -55,7 +55,7 @@ Documentation du fichier `oertli-diem4_v3.yaml`, configuration ESPHome qui fait 
 
 ### 3.1 introduction
 
-la passerelle doit être « raccordée au bus ModBus de la chaudière » à l'aide d'un connecteur mini-din 4 broches, en mode transparent, 9600 bauds, 8N1 (passerelle RS485 ↔ TCP, cas de l'add-on Python).
+la passerelle doit être « raccordée au bus ModBus de la chaudière » à l'aide d'un connecteur mini-din 4 broches, en mode transparent, 9600 bauds, 8N1.
 <img width="600" height="600" alt="image" src="https://github.com/user-attachments/assets/8380c2ad-3097-4c57-bb0e-f1290337cdae" />
 <img width="300" height="300" alt="image" src="https://github.com/user-attachments/assets/23bc3320-6406-45f0-a44e-7086231d8257" />
 
